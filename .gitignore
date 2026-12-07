@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.vite/
+api/node_modules/
+api/local.settings.json
+.env
+.env.*
+!.env.example
+.DS_Store
