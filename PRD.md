@@ -1,7 +1,7 @@
 # StockIQ — Product Requirements Document (PRD)
 
 **Document status:** Draft — baseline requirements  
-**Version:** 1.0  
+**Version:** 1.1  
 **Last updated:** 7 December 2026  
 **Product:** StockIQ  
 **Repository:** https://github.com/rajeevp727/StockIQ
@@ -266,33 +266,57 @@ Every assessment must show the methodology version and its evidence. A score is 
 - Modular monolith initially; avoid premature microservices.
 - Automated build and test pipeline on GitHub Actions.
 - Unit-test financial calculations and strategy rules.
-- Integration-test database persistence and ingestion workflows.
-- Version schemas and migrations.
+- Integration-test Cosmos DB persistence and ingestion workflows.
+- Version document schemas and provide migration/backfill scripts.
 - Log structured events without exposing secrets.
 
-## 9. Technology and deployment constraints
+## 9. Technology and deployment architecture
 
-### Preferred stack
+### Approved implementation stack
 
-- **Frontend:** React.
-- **Backend:** ASP.NET Core / .NET 10.
-- **Database:** Azure SQL Database (SQL Server compatible).
-- **Hosting target:** Azure.
+- **Frontend:** React JS (JavaScript), built with Vite.
+- **Hosting:** Azure Static Web Apps (SWA) for the React single-page application and managed API integration.
+- **Backend/API:** JavaScript Azure Functions using the Node.js programming model supported by the SWA managed API environment.
+- **Database:** Azure Cosmos DB for NoSQL.
 - **Source control and CI:** Private GitHub repository and GitHub Actions.
-- **Broker target for future evaluation:** Groww.
-- **Initial user count:** One.
+- **Broker target for future evaluation:** Groww; no broker integration in the MVP.
+- **Initial user count:** One private user.
+
+This replaces the previously considered ASP.NET Core/.NET and Azure SQL design. New implementation work must follow the approved React/SWA/JavaScript Functions/Cosmos DB architecture unless the owner explicitly approves an architectural change.
+
+### Logical architecture
+
+1. **Presentation layer — React JS:** Feature-oriented UI for instrument search, research, portfolios, swing analysis, imports, and audit history. UI components must not contain authoritative financial calculations or database credentials.
+2. **API layer — Azure Functions (JavaScript):** Server-side endpoints for validation, application workflows, data access, and deterministic financial calculations. Keep functions modular by feature/domain; avoid placing business logic directly in HTTP handlers.
+3. **Persistence layer — Azure Cosmos DB for NoSQL:** Store application entities as JSON documents in explicitly designed containers with documented partition keys, indexing, and unique-key/idempotency rules where appropriate. Partitioning must support the dominant access patterns and avoid cross-partition queries for common user workflows where practical.
+4. **Hosting and delivery — Azure Static Web Apps:** Serve the built React application over HTTPS and route `/api` requests to the Functions API. Use GitHub Actions for build and deployment workflows.
+5. **External data adapters:** Isolate approved market/company data providers behind server-side adapters. Do not call undocumented exchange endpoints or expose provider credentials in the browser.
+
+### Architecture and implementation rules
+
+- Keep Cosmos DB access exclusively in the server-side API. Never connect to Cosmos DB directly from React or ship account keys/tokens to the browser.
+- Keep secrets and connection settings in local environment configuration for development and Azure application settings/managed identity where supported; never commit them.
+- Use SWA authentication/authorization controls and route restrictions for the private application. Hosting is not considered private or production-ready until the identity provider and access policy are configured and tested.
+- Keep domain logic independent of HTTP handlers and persistence details. Separate instrument, ingestion, research, portfolio, swing-trading, and audit concerns into feature/domain modules.
+- Validate every API input at the boundary. Enforce authorization on the server for every protected operation; do not rely on hidden UI routes.
+- Use deterministic JavaScript code and decimal-safe representations/rounding policies for financial calculations. Avoid binary floating-point for currency/price calculations where precision matters; document units and rounding.
+- Make imports and write workflows idempotent where possible. Persist source provenance, timestamps, and ingestion-run identifiers.
+- Version document shapes and provide explicit migration/backfill scripts for material schema changes. Document container names, partition keys, TTL policies, and indexing choices.
+- Use UTC timestamps in storage and render market timestamps in Asia/Kolkata (IST).
+- Keep the initial system as a modular monolith within the Functions API; do not introduce microservices, queues, caches, or additional paid services without a demonstrated need and explicit approval.
 
 ### Cost target
 
-The initial target is ₹0 recurring infrastructure cost, using free allowances only where currently available and eligible. Free-tier quotas and eligibility can change. Exceeding quotas can create charges; budget alerts are not a guaranteed hard spending cap.
+The initial target is ₹0 recurring infrastructure cost, using eligible free allowances and local development where possible. Azure SWA, Functions, and Cosmos DB availability, quotas, regional support, and eligibility can change. Free-tier usage is not a guaranteed hard spend cap; exceeding quotas or using non-free features can create charges.
 
-Initial deployment preference, subject to quota and availability:
-- React static frontend on an always-free static hosting allowance.
-- .NET API and scheduled jobs on a suitable consumption/free allowance.
-- Azure SQL within an eligible free database allowance.
-- GitHub Free for private source control and CI within included minutes.
+Initial deployment preference, subject to current subscription, region, and quota eligibility:
+- React static frontend hosted on an eligible Azure Static Web Apps tier.
+- JavaScript Azure Functions using the supported SWA managed API/consumption option.
+- Azure Cosmos DB for NoSQL using an eligible free tier/allowance where available.
+- GitHub Free for private source control and CI within included limits.
+- Local development and mock/manual data imports when a hosted component would incur unapproved cost.
 
-Do not provision always-on paid compute, premium serverless plans, paid database tiers, managed caches, Kubernetes, or paid market-data/LLM subscriptions without explicit cost approval. If an always-free option is unavailable in the target region or subscription, keep the component local rather than silently selecting a paid tier.
+Do not provision paid SWA features, always-on compute, premium Functions plans, provisioned database throughput beyond approved free allowances, paid market-data/LLM subscriptions, or other paid services without explicit cost approval. Verify pricing and eligibility before provisioning; if a suitable free option is unavailable, keep that component local or defer it rather than silently selecting a paid tier.
 
 ## 10. Data-source policy
 
@@ -322,11 +346,13 @@ Do not provision always-on paid compute, premium serverless plans, paid database
 ### Phase 0 — Product and engineering foundation
 
 - Confirm requirements and repository structure.
-- Establish .NET 10 solution, React application, SQL schema/migrations, and CI.
-- Configure development settings and secret-handling rules.
-- Document cost and data-source constraints.
+- Establish the React JS/Vite application and JavaScript Azure Functions API structure.
+- Define Cosmos DB containers, document conventions, partition-key strategy, and schema versioning for the first implemented domains.
+- Configure local development settings, SWA routing/authentication approach, and secret-handling rules.
+- Establish GitHub Actions build/test workflow and SWA deployment workflow when Azure configuration is available.
+- Document cost, hosting, security, and data-source constraints.
 
-**Exit criteria:** clean build, baseline tests, private repository, no secrets committed, architecture documented.
+**Exit criteria:** React and API build successfully, baseline tests pass, local development instructions work, Cosmos DB access is server-side only, private access requirements are documented, no secrets are committed, and architecture is documented.
 
 ### Phase 1 — Instrument master and data foundation
 
@@ -369,8 +395,8 @@ Do not provision always-on paid compute, premium serverless plans, paid database
 
 The MVP is accepted when:
 
-1. The solution builds in CI using the selected supported .NET SDK.
-2. The database schema supports India, IST, INR, NSE, and BSE.
+1. The React JS/Vite frontend and JavaScript Azure Functions API build in CI using supported runtimes.
+2. Cosmos DB document/container design supports India, IST, INR, NSE, and BSE.
 3. Instruments can be imported from a controlled CSV format.
 4. Import validation reports accepted and rejected records.
 5. Every imported record has source and ingestion provenance.
