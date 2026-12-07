@@ -4,10 +4,13 @@
   "version": "0.1.0",
   "type": "module",
   "main": "src/index.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "func start",
-    "check": "node --check src/index.js && node --check src/functions/health.js && node --check src/shared/cosmosClient.js"
+    "check": "node --check src/index.js && node --check src/functions/health.js && node --check src/shared/cosmosClient.js && node --check src/features/instruments/domain/instrument.js",
+    "test": "node --test src/features/instruments/domain/*.test.js"
   },
   "dependencies": {
     "@azure/cosmos": "^4.3.0",
