@@ -1,7 +1,7 @@
 # StockIQ — Product Requirements Document (PRD)
 
-**Document status:** Draft — baseline requirements  
-**Version:** 1.1  
+**Document status:** Draft — implementation in progress  
+**Version:** 1.2  
 **Last updated:** 7 December 2026  
 **Product:** StockIQ  
 **Repository:** https://github.com/rajeevp727/StockIQ
@@ -422,3 +422,31 @@ These decisions must be resolved before the related feature is implemented:
 ## 15. Change control
 
 This PRD is the baseline product contract. Changes to market scope, autonomy, broker execution, data providers, infrastructure cost, or risk controls must be recorded here before implementation. Implementation details may evolve, but safety, traceability, data rights, and the separation of long-term and swing books are core product constraints.
+
+
+## 16. Implementation status — 7 December 2026
+
+This section records repository implementation progress against the approved baseline. A documented or scaffolded capability is not considered production-ready until its acceptance tests and deployment configuration are complete.
+
+### Phase 0 — In progress
+
+| Work item | Status | Notes |
+|---|---|---|
+| React/Vite application foundation | Implemented | React 19 dashboard shell, responsive layout and watchlist filtering. UI prices are explicitly illustrative placeholders. |
+| Azure Functions API foundation | Implemented | Node.js v4 JavaScript app registration and health endpoint. |
+| Cosmos DB access boundary | Scaffolded | Server-side client factory; local key authentication and Azure DefaultAzureCredential path. No containers or persistence workflows yet. |
+| SWA routing and private access policy | Configured in repository | Authenticated route rules and Azure AD login redirect. Azure identity provider and owner-only access must still be configured and tested in the resource. |
+| GitHub Actions CI | Implemented | Frontend production build and API syntax validation workflow. |
+| Architecture and setup documentation | Implemented | See `docs/architecture.md` and `README.md`. |
+| Cosmos document/container design | Pending | Must be completed with access patterns and partition-key rationale before persistence work. |
+| Automated test coverage | Pending | Domain and integration tests will be added with the first implemented business workflows. |
+| SWA deployment workflow | Deferred | Requires an approved Azure Static Web Apps resource and deployment configuration. No Azure resources have been provisioned. |
+
+### Current implementation guardrails
+
+- No external market-data provider is connected; no live market prices are displayed as factual data.
+- No CSV import, instrument master persistence, portfolio ledger or trading workflow has been implemented yet.
+- No broker integration or live order endpoint exists.
+- Do not provision paid Azure resources or enable paid data services without explicit owner approval.
+- Phase 0 exit criteria remain open until local build/API validation, tests, security configuration and deployment readiness have been verified.
+
