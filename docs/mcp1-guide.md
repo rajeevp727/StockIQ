@@ -1,6 +1,6 @@
 # StockIQ — MCP1 Development Guide
 
-**Status:** Feature 1 implementation in progress  
+**Status:** Feature 1 domain slice merged; Feature 1 remains in progress  
 **Version:** 2.0  
 **Last updated:** 7 December 2026  
 **Phase:** MCP1 — Market & Company Data Foundation  
@@ -89,13 +89,13 @@ Security code is preferred so later ISIN enrichment does not change an existing 
 - No Cosmos schema/container, API endpoint, frontend screen or real instrument dataset is claimed complete.
 
 **Acceptance criteria**
-- [ ] Supported exchanges normalize to uppercase; unsupported exchanges fail closed.
-- [ ] Same symbol on NSE and BSE generates different listing IDs.
-- [ ] Same canonical identity yields the same deterministic ID.
-- [ ] Exchange security code identity survives later ISIN enrichment.
-- [ ] Invalid identifiers, dates and status values return stable validation codes.
-- [ ] Conflicting ISIN for the same exchange/security code is flagged for review.
-- [ ] Unit tests pass in CI.
+- [x] Supported exchanges normalize to uppercase; unsupported exchanges fail closed.
+- [x] Same symbol on NSE and BSE generates different listing IDs.
+- [x] Same canonical identity yields the same deterministic ID.
+- [x] Exchange security code identity survives later ISIN enrichment.
+- [x] Invalid identifiers, dates and status values return stable validation codes.
+- [x] Conflicting ISIN for the same exchange/security code is flagged for review.
+- [x] Unit tests pass in CI (GitHub Actions run 47792420154).
 - [ ] PRD, architecture and this guide reflect actual implementation state.
 
 **Remaining Feature 1 work**
@@ -187,7 +187,7 @@ Tests: pure domain unit tests; parser/identity fixtures; repository integration 
 ## 9. Release record
 
 - MCP1 release: not released.
-- Feature 1: domain implementation added in this branch; awaiting CI and review.
+- Feature 1: initial domain slice merged to main; frontend build, API syntax checks and domain unit tests passed in CI. Feature remains in progress pending source-contract review.
 - Features 2–8: not started.
 - Data-source permission: owner confirmation required.
 - Azure resources/deployment: not configured/approved in this work.
@@ -197,5 +197,6 @@ Tests: pure domain unit tests; parser/identity fixtures; repository integration 
 
 | Version | Date | Changes |
 |---|---|---|
+| 2.1 | 7 Dec 2026 | Recorded Feature 1 domain slice merge and successful CI; marked completed domain acceptance checks; retained Feature 1 in progress pending source-contract review. |
 | 2.0 | 7 Dec 2026 | Renamed to MCP1 guide; organized delivery into numbered features; started Feature 1 implementation and documented identity model/status. |
 | 1.0 | 7 Dec 2026 | Initial Phase 1 development guide. |
