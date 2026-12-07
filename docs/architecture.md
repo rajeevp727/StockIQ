@@ -1,115 +1,83 @@
 # StockIQ — Engineering Architecture
 
-**Status:** Phase 0 baseline  
+**Status:** Phase 0 baseline; MCP1 Feature 1 in progress  
 **Date:** 7 December 2026  
-**Source of truth:** [PRD](../PRD.md)
+**Source of truth:** [PRD](../PRD.md) · [MCP1 Guide](mcp1-guide.md)
 
-## 1. Architecture overview
+## Architecture overview
 
-StockIQ is a private, single-user modular monolith. The React application is a presentation client; all trusted business rules, validation, data access and future integrations live behind the Azure Functions API.
+Private, single-user modular monolith. React is the presentation client; trusted business rules, validation, data access and integrations remain behind the Azure Functions API.
 
 ```text
-Browser
-  |
-  v
-React 19 + Vite (static assets)
-  |
-  | HTTPS /api/*
-  v
-Azure Static Web Apps managed Functions API
-  |
-  +--> Feature/domain modules
-  |      +-- instruments
-  |      +-- ingestion
-  |      +-- research
-  |      +-- portfolios
-  |      +-- swing-trading
-  |      +-- audit
-  |
-  +--> Shared infrastructure
-         +-- Cosmos DB repository/client
-         +-- validation and HTTP helpers
-         +-- approved data-provider adapters
-  |
-  v
-Azure Cosmos DB for NoSQL
+Browser -> React 19 + Vite -> SWA /api -> Azure Functions v4 -> Feature modules -> Cosmos DB for NoSQL
 ```
 
-## 2. Repository layout
+## Repository layout
 
-- `src/`: React UI, feature modules, shared components and client-side API adapters.
-- `api/src/functions/`: thin Azure Functions HTTP entry points.
-- `api/src/domain/`: deterministic business rules, independent of HTTP and persistence.
-- `api/src/features/`: application workflows grouped by product capability.
-- `api/src/infrastructure/`: Cosmos DB repositories and external provider adapters.
-- `api/src/shared/`: cross-cutting validation, errors, HTTP and configuration.
-- `docs/`: architecture decisions, data model and operational runbooks.
-- `.github/workflows/`: CI and deployment automation.
+- src/: React UI, feature modules, shared components and API adapters.
+- api/src/functions/: thin Azure Functions HTTP entry points.
+- api/src/features/<feature>/domain/: deterministic domain entities and rules.
+- api/src/features/<feature>/application/: use cases and orchestration.
+- api/src/features/<feature>/infrastructure/: Cosmos repositories and provider adapters.
+- api/src/shared/: validation, errors, HTTP and configuration.
+- docs/: architecture, MCP1 guide, data model and runbooks.
 
-The initial implementation will add feature folders only as those domains are implemented; do not create empty abstractions prematurely.
+Create feature folders only as required; do not add empty abstractions.
 
-## 3. Runtime and boundaries
+## Runtime boundaries
 
 ### Frontend
-- React JavaScript with Vite.
-- Feature-oriented UI; components own presentation and local interaction state only.
-- No Cosmos DB SDK, account keys, provider secrets or authoritative financial calculations in the browser.
-- All API calls use same-origin `/api` routes.
+- React JavaScript with Vite; presentation and local interaction state only.
+- No Cosmos SDK, account keys, provider secrets or authoritative financial calculations in browser.
+- Same-origin /api routes only.
 
 ### API
 - Azure Functions Node.js programming model v4, JavaScript ESM.
-- HTTP handlers validate inputs, invoke application/domain services and map results to HTTP responses.
-- Domain calculations must be deterministic and unit-tested.
-- Persistence and external provider access must be behind infrastructure adapters.
-- Fail closed when required configuration, source provenance or data-quality checks are absent.
+- HTTP handlers validate inputs and invoke application/domain services.
+- Domain logic is deterministic, independently testable and isolated from HTTP and persistence.
+- Provider access and persistence live behind infrastructure adapters.
 
 ### Persistence
 - Cosmos DB for NoSQL.
-- Database and container names, partition keys, TTL and indexing policies must be documented before each domain is persisted.
-- Store UTC timestamps; display market dates/times in Asia/Kolkata.
-- Use explicit schema versions and idempotency keys for import/write workflows.
-- Never connect to Cosmos DB from React.
+- Document containers, partition keys, TTL and indexes before persistence.
+- UTC timestamps; market dates are date-only and displayed in Asia/Kolkata.
+- Explicit schema versions and idempotency keys for write workflows.
 
-## 4. Security and access
+## Feature 1 — Instrument Master domain
 
-- The hosted SPA and API are restricted to authenticated users through SWA route authorization.
-- Configure and test the Azure AD identity provider and allowed-user policy before hosting is considered private/production-ready.
-- Local development may use the Functions Core Tools local host; local anonymous health endpoint is not a production authorization policy.
+Feature 1 models one exchange listing, not an issuer. A company may link to multiple listings; NSE and BSE listings are distinct records.
+
+Current module: api/src/features/instruments/domain/instrument.js.
+
+- Supported exchanges: NSE and BSE.
+- Normalize exchange, symbol, series, ISIN, status, security code and effective dates.
+- Deterministic identity: exchange + security code; else exchange + ISIN + series; else exchange + symbol + series (provisional).
+- Symbol-only identity never infers company identity. Rename/crosswalk decisions require evidence and review.
+- Conflicting ISINs for the same exchange/security code are data-integrity conflicts.
+- Domain code has no Cosmos dependency and performs no persistence. Container/partition design is not finalized.
+
+## Security and financial correctness
+
+- Hosted SPA/API remain restricted to authenticated users; configure and test owner-only SWA access.
 - Secrets belong in ignored local settings or Azure application settings/managed identity.
-- The Cosmos client currently provides a local-key development seam only. Production managed-identity credential wiring is a prerequisite before Cosmos access is enabled in Azure.
-- No broker integration or live order endpoint is part of Phase 0.
+- Cosmos production access requires managed identity and least-privilege data-plane role.
+- Use decimal-safe representations for financial values; missing, zero, N/A and not reported remain distinct.
+- Persist source, retrieval time, market date/period and import-run identifiers when ingestion is implemented.
+- No broker integration or live order endpoint in MCP1.
 
-## 5. Financial correctness
+## Local development and CI
 
-- Use decimal-safe arithmetic/representations for prices, currency and quantities.
-- Define rounding, currency units and percentage conventions centrally.
-- Persist source, retrieval time, data cut-off and ingestion-run identifiers.
-- Indicators, scoring, position sizing and P&L are computed in tested code, never inferred by an LLM.
-- Long-term and swing books have independent records, rules and risk budgets.
+1. Install Node.js 20+.
+2. Install frontend dependencies and run npm run build.
+3. In api/, run npm install, npm run check and npm test.
+4. Install Azure Functions Core Tools v4 to run the API locally.
 
-## 6. Local development
+Existing CI builds frontend and checks API syntax. Feature 1 adds Node built-in domain tests; CI wiring is included in this branch. No Azure deployment is activated without owner approval.
 
-1. Install Node.js 20 or later.
-2. Install frontend dependencies with `npm install`.
-3. Start the UI using `npm run dev`.
-4. Install API dependencies with `cd api && npm install`.
-5. Install Azure Functions Core Tools v4 to run the API locally; start with `func start` from `api/`.
-6. Copy `.env.example` values into the local Functions settings file only when configuring a local Cosmos DB account.
+## Delivery status
 
-The frontend Vite server proxies `/api` to `http://localhost:7071`.
-
-## 7. CI and deployment
-
-- GitHub Actions validates the frontend production build and API JavaScript syntax.
-- SWA deployment is intentionally not activated until the owner supplies/approves the Azure Static Web Apps resource and deployment configuration.
-- Verify free-tier eligibility, region availability, quotas and potential overage charges before provisioning any Azure resource.
-- A successful static build does not prove authentication, Cosmos connectivity or production readiness.
-
-## 8. Phase 0 completion gates
-
-- React app builds.
-- Functions API entry point and health route are registered.
-- No secrets are committed.
-- Hosted access restrictions are documented and configured in SWA routing.
-- Cosmos DB remains server-side; production identity is not yet enabled.
-- Automated CI checks run on pull requests and pushes to the working branch.
+- Phase 0 baseline merged.
+- MCP1 delivery guide: docs/mcp1-guide.md; eight numbered features.
+- Feature 1 domain implementation is in progress on feature/1-instrument-master.
+- No Cosmos containers, production source data, instrument API/UI or live provider are delivered by this domain-only slice.
+- Features 2–8 remain not started and require explicit owner instruction.
