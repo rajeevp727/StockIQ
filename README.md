@@ -21,7 +21,8 @@ Private, single-user research and portfolio decision-support workspace for India
 │   ├── src/shared/          # Shared API infrastructure
 │   └── host.json
 ├── docs/
-│   └── architecture.md
+│   ├── architecture.md
+│   └── phase-1-development-guide.md
 ├── src/                     # React application
 ├── .github/workflows/       # CI
 ├── PRD.md                   # Product requirements
